@@ -15,8 +15,10 @@ hosted service, no operator between the reader and the evidence.
                                           download one entry's artifacts,
                                           sha256-checked against the registry
                                           (replay.yml starts here)
-  python -m vac.registry --emit-matrix    accepted entries as compact JSON for
-                                          the replay CI matrix (stdout only)
+  python -m vac.registry --emit-matrix    accepted or confirmed entries as
+                                          compact JSON for the replay CI
+                                          matrix (stdout only). Invalidated
+                                          entries stay listed and are omitted
   python -m vac.registry --list-pending   exit 1 naming every pending entry
 
 Local mode hashes COMMITTED bytes (`git cat-file blob HEAD:<path>`), never the
@@ -107,6 +109,22 @@ GATES = {
 
 class RegistryError(Exception):
     pass
+
+
+# Weekly semantic replay of these structurally valid bundles has failed.
+# scan and check-fetched still structurally verify them, then this mark is
+# applied so regeneration cannot silently flip them back to accepted.
+# SPEC section 6: registries do not delete; invalidated entries stay visible
+# as dead entries.
+INVALIDATED_NAMES = frozenset({"model-drift/vac"})
+
+
+def _apply_status(entry: dict) -> dict:
+    """Return a copy with status invalidated when the name is in the set above."""
+    if entry.get("name") in INVALIDATED_NAMES:
+        entry = dict(entry)
+        entry["status"] = "invalidated"
+    return entry
 
 
 # The protocol version an entry must be issued under to be ADMITTED, as
@@ -203,7 +221,7 @@ def _entry(issuer: str, repo_url: str, bundle_path: str,
                       "field name (SPEC 2.5.1), and the version is written "
                       "by the issuer, so admitting it would let an issuer "
                       "relabel their own manifest out of the scope binding"]
-    return {
+    entry = {
         "name": f"{issuer.split('/')[1]}/{bundle_path.rsplit('/', 1)[-1]}",
         "issuer": issuer,
         "issuer_repo": repo_url,
@@ -237,7 +255,8 @@ def _entry(issuer: str, repo_url: str, bundle_path: str,
         "status": "accepted",
         "challenges": [],
         "gates": GATES,
-    }, []
+    }
+    return _apply_status(entry), []
 
 
 def scan_issuer(cfg: dict) -> tuple[list[dict], list[dict]]:
@@ -469,12 +488,17 @@ def fetch_bundle(entry_name: str, dest: pathlib.Path,
     return failures
 
 
+def _replayable(entry: dict) -> bool:
+    """Weekly replay runs only accepted or confirmed entries."""
+    return entry.get("status") in ("accepted", "confirmed")
+
+
 def matrix(doc: dict) -> list[dict]:
     return [{"name": e["name"], "issuer": e["issuer"],
              "issuer_repo": e["issuer_repo"],
              "issuer_commit": e["issuer_commit"],
              "bundle_path": e["bundle_path"]}
-            for e in doc.get("entries") or []]
+            for e in doc.get("entries") or [] if _replayable(e)]
 
 
 # --------------------------------------------------------------------------
@@ -487,12 +511,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR {e}")
             return 2
         REGISTRY.write_text(_j(doc))
+        n_acc = n_inv = 0
         for e in doc["entries"]:
-            print(f"ACCEPTED {e['name']}: issuer_commit "
-                  f"{e['issuer_commit']}, {len(e['artifacts'])} artifacts")
+            if e.get("status") == "invalidated":
+                n_inv += 1
+                print(f"INVALIDATED {e['name']}: issuer_commit "
+                      f"{e['issuer_commit']}, {len(e['artifacts'])} artifacts")
+            else:
+                n_acc += 1
+                print(f"ACCEPTED {e['name']}: issuer_commit "
+                      f"{e['issuer_commit']}, {len(e['artifacts'])} artifacts")
         for p in doc["pending"]:
             print(f"PENDING  {p['name']}: {p['reason']}")
-        print(f"wrote registry.json: {len(doc['entries'])} accepted, "
+        print(f"wrote registry.json: {n_acc} accepted, {n_inv} invalidated, "
               f"{len(doc['pending'])} pending")
         return 0
     if args == ["--check-fetched"]:
@@ -517,9 +548,13 @@ def main(argv: list[str] | None = None) -> int:
         doc = json.loads(REGISTRY.read_text(encoding="utf-8"))
         m = matrix(doc)
         if not m:
-            print(f"no accepted entries in registry.json — nothing to "
-                  f"replay; {len(doc.get('pending') or [])} pending "
-                  "(python -m vac.registry --list-pending for reasons)",
+            n_inv = sum(1 for e in doc.get("entries") or []
+                        if e.get("status") == "invalidated")
+            print("no replayable entries in registry.json: "
+                  f"{n_inv} invalidated, {len(doc.get('pending') or [])} "
+                  "pending. Weekly replay runs accepted and confirmed "
+                  "entries only "
+                  "(python -m vac.registry --list-pending for pending reasons)",
                   file=sys.stderr)
             return 1
         print(json.dumps(m, separators=(",", ":")))

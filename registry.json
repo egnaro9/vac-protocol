@@ -605,7 +605,7 @@
      "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/vac.json"
     }
    ],
-   "status": "accepted",
+   "status": "invalidated",
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",

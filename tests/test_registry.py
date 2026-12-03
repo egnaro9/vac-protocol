@@ -477,3 +477,36 @@ def test_the_version_is_read_from_the_bundle_and_cannot_fall_back(
     with pytest.raises(KeyError):
         R._entry(issuer, f"https://github.com/{issuer}", "vac", b,
                  ["vac.json"], "c" * 40)
+
+def test_named_invalidated_entries_stay_invalidated_and_leave_the_replay_matrix():
+    """model-drift/vac stays dead across regeneration, and weekly replay skips it."""
+    from vac.registry import INVALIDATED_NAMES, _apply_status, matrix
+    assert "model-drift/vac" in INVALIDATED_NAMES
+    entry = {
+        "name": "model-drift/vac",
+        "status": "accepted",
+        "issuer": "egnaro9/model-drift",
+        "issuer_repo": "https://github.com/egnaro9/model-drift",
+        "issuer_commit": "d6286ed",
+        "bundle_path": "vac",
+    }
+    out = _apply_status(entry)
+    assert out["status"] == "invalidated"
+    assert entry["status"] == "accepted"  # the helper copies, it does not mutate
+    other = {
+        "name": "crashkit/vac",
+        "status": "accepted",
+        "issuer": "egnaro9/crashkit",
+        "issuer_repo": "https://github.com/egnaro9/crashkit",
+        "issuer_commit": "abc",
+        "bundle_path": "vac",
+    }
+    confirmed = dict(other, name="evalmut/vac", status="confirmed")
+    dead = dict(other, name="reference-fleet/vac", status="superseded")
+    doc = {"entries": [out, other, confirmed, dead], "pending": []}
+    names = [m["name"] for m in matrix(doc)]
+    assert names == ["crashkit/vac", "evalmut/vac"]
+    committed = json.loads((ROOT / "registry.json").read_text())
+    live = next(e for e in committed["entries"] if e["name"] == "model-drift/vac")
+    assert live["status"] == "invalidated"
+

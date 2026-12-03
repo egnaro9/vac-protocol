@@ -51,6 +51,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - id: m
+        # Invalidated entries stay in registry.json and are omitted here.
+        # --emit-matrix keeps accepted and confirmed entries only.
         name: accepted entries become the replay matrix
         run: echo "matrix=$(python -m vac.registry --emit-matrix)" >> "$GITHUB_OUTPUT"
   replay:
