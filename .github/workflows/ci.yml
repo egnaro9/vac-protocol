@@ -51,8 +51,14 @@ jobs:
         with: {repository: egnaro9/crashkit, ref: 878a0efaeae024754af665b879e0cb44646cfec5, path: _issuers/crashkit}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {repository: egnaro9/evalmut, ref: d92f24fe3b66886ef8d01c52a9cfa6988b272dd5, path: _issuers/evalmut}
+      # MOVED 2026-12-03 to the commit that contains the restamped bundle.
+      # Replay checks out stamp 65dfb16. This ref is the commit that stores
+      # those bytes, f49766c. Checkout fails until that commit is on
+      # egnaro9/model-drift. Push the bundle from the agent store without
+      # squashing, or this SHA 404s and the admitted bundle is not the one
+      # this job measures.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: {repository: egnaro9/model-drift, ref: 83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f, path: _issuers/model-drift}
+        with: {repository: egnaro9/model-drift, ref: f49766c7d75faf06fae620bb420ca16433b014c8, path: _issuers/model-drift}
       - run: pip install -e ".[test]"
       # Each value is the issuer's REPOSITORY root, byte-identical to the
       # checkout path above. Every consumer appends the bundle sub-path

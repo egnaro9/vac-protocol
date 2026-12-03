@@ -479,19 +479,27 @@ def test_the_version_is_read_from_the_bundle_and_cannot_fall_back(
                  ["vac.json"], "c" * 40)
 
 
-def test_named_invalidated_entries_stay_invalidated_and_leave_the_replay_matrix():
-    """model-drift/vac stays dead across regeneration, and weekly replay skips it."""
-    from vac.registry import INVALIDATED_NAMES, _apply_status, matrix
-    assert "model-drift/vac" in INVALIDATED_NAMES
+def test_named_invalidated_entries_stay_invalidated_and_leave_the_replay_matrix(
+        monkeypatch):
+    """A name in INVALIDATED_NAMES stays dead across regeneration, and weekly
+    replay skips it.
+
+    model-drift/vac was that name while stamp d6286ed could not replay. The
+    restamp at 65dfb16 takes it back out. This test holds the mechanism, and
+    holds the name out of the set.
+    """
+    import vac.registry as R
+    assert "model-drift/vac" not in R.INVALIDATED_NAMES
+    monkeypatch.setattr(R, "INVALIDATED_NAMES", frozenset({"model-drift/vac"}))
     entry = {
         "name": "model-drift/vac",
         "status": "accepted",
         "issuer": "egnaro9/model-drift",
         "issuer_repo": "https://github.com/egnaro9/model-drift",
-        "issuer_commit": "d6286ed",
+        "issuer_commit": "65dfb16",
         "bundle_path": "vac",
     }
-    out = _apply_status(entry)
+    out = R._apply_status(entry)
     assert out["status"] == "invalidated"
     assert entry["status"] == "accepted"  # the helper copies, it does not mutate
     other = {
@@ -503,5 +511,5 @@ def test_named_invalidated_entries_stay_invalidated_and_leave_the_replay_matrix(
         "bundle_path": "vac",
     }
     doc = {"entries": [out, other], "pending": []}
-    names = [m["name"] for m in matrix(doc)]
+    names = [m["name"] for m in R.matrix(doc)]
     assert names == ["crashkit/vac"]

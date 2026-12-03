@@ -535,26 +535,26 @@
    "name": "model-drift/vac",
    "issuer": "egnaro9/model-drift",
    "issuer_repo": "https://github.com/egnaro9/model-drift",
-   "issuer_commit": "d6286ed",
-   "pinned_commit": "83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f",
+   "issuer_commit": "65dfb16",
+   "pinned_commit": "f49766c7d75faf06fae620bb420ca16433b014c8",
    "vac_version": "0.2",
    "bundle_path": "vac",
-   "capability": "the public drift board's derivation layer recomputes deterministically and byte-identically offline from the repo-committed per-run rows: the standings table (18 rows \u2014 accuracy, delta vs previous run, verdict, and the min-detectable-regression floor 100/graded-calls), the generated narrative paragraph (3 claims fired), and the per-task flip / probe-alarm analysis (81 repeat offenders, 213 probe alarms), under frozen suite 2026-07-v3 (35 tasks, mechanical graders only, no LLM judge)",
+   "capability": "the public drift board's derivation layer recomputes deterministically and byte-identically offline from the repo-committed per-run rows: the standings table (18 rows \u2014 accuracy, delta vs previous run, verdict, and the min-detectable-regression floor 100/graded-calls), the generated narrative paragraph (3 claims fired), and the per-task flip / probe-alarm analysis (77 repeat offenders, 266 probe alarms), under frozen suite 2026-07-v3 (35 tasks, mechanical graders only, no LLM judge)",
    "subject": "suite-archetype: model-drift public board \u2014 the derivation layer over dashboard/drift_board.json",
    "summary": {
     "drift_board": {
      "rows": 18,
-     "regressed": 4,
-     "improved": 1,
-     "unchanged": 13,
+     "regressed": 1,
+     "improved": 3,
+     "unchanged": 14,
      "baseline": 0,
      "no_data": 0,
      "series": 20,
-     "points": 1199,
+     "points": 1836,
      "tasks": 35,
      "min_detectable_pts_full_grade": 2.857,
-     "probe_alarms": 213,
-     "repeat_offenders": 81,
+     "probe_alarms": 266,
+     "repeat_offenders": 77,
      "one_offs": 2,
      "models_with_enough_history": 20,
      "claims_fired": 3
@@ -566,46 +566,46 @@
    "artifacts": [
     {
      "path": "RESULTS.md",
-     "sha256": "bb9ebe76ec1a422559b52ba70c696e4768538e4f0f092e40d4cf9f508c02530f",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/RESULTS.md"
+     "sha256": "dcec211ecfedf4608821110ddbac3e5d87f77fdbf351b7d327afb85abf7311d7",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/RESULTS.md"
     },
     {
      "path": "drift_board.json",
-     "sha256": "961c31c8583028072cb59871c0541288af4256a5996032ef16c800de121b536f",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/drift_board.json"
+     "sha256": "e6e3e2fd0da4904b85ea89862f9ee3aa1ea823e0192da04da3bd9d7eb3e25d49",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/drift_board.json"
     },
     {
      "path": "flips.json",
-     "sha256": "f63af2483e72edffd84d4a4f8f92944a17af1429522ffb15a40e8df0aa81f319",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/flips.json"
+     "sha256": "a38e06d150a804fcab3a974efbed363d99e4dc495d006b8a2d885dd8bb3f2232",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/flips.json"
     },
     {
      "path": "models.json",
      "sha256": "35a0d555c4aa2ef5cafc53f7031179ef1423f52608a38bc91267483a37cd5cc4",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/models.json"
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/models.json"
     },
     {
      "path": "narrative.json",
-     "sha256": "90095963021de4d657fe9ee6e36e03d898fa1480f68dc13c19ca0e2f6c1db3c3",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/narrative.json"
+     "sha256": "f7e21017e2a7448340de85ae762ece4f524c918225da1d2a01eff789e237ccb7",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/narrative.json"
     },
     {
      "path": "standings.json",
-     "sha256": "5e25e3330214ef34ebfa4fa83ac7a03ab8df0987aabcdc7bcee713956ea2f76f",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/standings.json"
+     "sha256": "13c469c882ade3fff5f1e355461f92ee72413d1f2b0c1c6141b54919232bc9c2",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/standings.json"
     },
     {
      "path": "suite-fingerprint.json",
      "sha256": "88369aede328e1292f76c65dfe61cbab655efb633e35afc94c0b7e437e79106b",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/suite-fingerprint.json"
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/suite-fingerprint.json"
     },
     {
      "path": "vac.json",
-     "sha256": "2529cb5c837c7c51eefa34c225b39d6801228ce39cde99a937eb9a26292e0924",
-     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f/vac/vac.json"
+     "sha256": "6a6e37314f222e93b15c8da1bacf872cd63097f796a28f16c5d3c76d2081bbf0",
+     "url": "https://raw.githubusercontent.com/egnaro9/model-drift/f49766c7d75faf06fae620bb420ca16433b014c8/vac/vac.json"
     }
    ],
-   "status": "invalidated",
+   "status": "accepted",
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
