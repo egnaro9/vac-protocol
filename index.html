@@ -123,10 +123,13 @@ const flat = (o, pre) => Object.entries(o || {}).flatMap(([k, v]) =>
   (v && typeof v === 'object') ? flat(v, (pre ? pre + '.' : '') + k)
     : [esc((pre ? pre + '.' : '') + k) + ' <b>' + esc(v) + '</b>']);
 fetch('registry.json').then(r => r.json()).then(d => {
+  const accepted = d.entries.filter(e => e.status === 'accepted' || e.status === 'confirmed').length;
+  const invalidated = d.entries.filter(e => e.status === 'invalidated').length;
   const n = d.entries.length, m = d.pending.length;
   document.getElementById('proto').innerHTML =
     'registry schema version <code>' + esc(d.registry_version) +
-    '</code> · ' + n + ' accepted · ' + m + ' pending<br>' + esc(d.protocol);
+    '</code> · ' + accepted + ' accepted · ' + invalidated + ' invalidated · ' +
+    m + ' pending<br>' + esc(d.protocol);
   const tb = document.querySelector('#tbl tbody');
   for (const e of d.entries) {
     const sum = flat(e.summary).join(' · ') || '—';
