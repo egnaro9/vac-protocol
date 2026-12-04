@@ -114,7 +114,11 @@ class RegistryError(Exception):
 # applied so regeneration cannot silently flip them back to accepted.
 # SPEC section 6: registries do not delete; invalidated entries stay visible
 # as dead entries.
-INVALIDATED_NAMES = frozenset({"model-drift/vac"})
+# model-drift/vac was in this set from 2026-12-03 while its stamp was
+# d6286ed. The restamp at 65dfb16 (artifact commit f49766c) is what replay
+# checks out, and that suite passes from the bundle directory. The set
+# stays so the next failure can be named the same way.
+INVALIDATED_NAMES = frozenset()
 
 
 def _apply_status(entry: dict) -> dict:

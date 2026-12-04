@@ -7,8 +7,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[test]"
@@ -21,8 +21,8 @@ jobs:
     # drops. Raise the floor when it rises; never lower it to make a build pass.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       # The score is only comparable if the suite is. Without these three
@@ -47,12 +47,18 @@ jobs:
       # its 2026-10-05 outage fix declares flips computed over the raw series, so
       # the fixed verifier refuses it (9 reasons), and the registry now pins the
       # issuers' current bundles. The sweep must measure against the same ones.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {repository: egnaro9/crashkit, ref: 878a0efaeae024754af665b879e0cb44646cfec5, path: _issuers/crashkit}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {repository: egnaro9/evalmut, ref: d92f24fe3b66886ef8d01c52a9cfa6988b272dd5, path: _issuers/evalmut}
-      - uses: actions/checkout@v4
-        with: {repository: egnaro9/model-drift, ref: 83f8eed5ebceeeaecd8d79e373a7fe0464c6fa3f, path: _issuers/model-drift}
+      # MOVED 2026-12-03 to the commit that contains the restamped bundle.
+      # Replay checks out stamp 65dfb16. This ref is the commit that stores
+      # those bytes, f49766c. Checkout fails until that commit is on
+      # egnaro9/model-drift. Push the bundle from the agent store without
+      # squashing, or this SHA 404s and the admitted bundle is not the one
+      # this job measures.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: {repository: egnaro9/model-drift, ref: f49766c7d75faf06fae620bb420ca16433b014c8, path: _issuers/model-drift}
       - run: pip install -e ".[test]"
       # Each value is the issuer's REPOSITORY root, byte-identical to the
       # checkout path above. Every consumer appends the bundle sub-path
@@ -80,8 +86,8 @@ jobs:
     # must be refused. A gate that never fires certifies nothing.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - run: pip install -e .
