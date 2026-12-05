@@ -35,6 +35,7 @@ clocks, no environment, no network state.
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import re
 import os
@@ -45,7 +46,7 @@ import tempfile
 import urllib.error
 import urllib.request
 
-from .verify import _sha256, verify_bundle
+from .verify import _safe_relpath, _sha256, verify_bundle
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "registry.json"
@@ -96,8 +97,10 @@ GATES = {
                   "pages deploy",
     "semantic": "NOT run at generation — delegated to "
                 ".github/workflows/replay.yml (workflow_dispatch + weekly), "
-                "which clones the issuer at issuer_commit and re-earns "
-                "every verdict with the issuer's own regrader",
+                "which runs the bundle's replay block verbatim: it clones "
+                "the issuer at the commit(s) the block checks out (listed "
+                "per entry as replay_checks_out; normally issuer_commit) and "
+                "re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human "
                "review of protocol.grading at PR time, plus replay, which "
                "fails a grader that cannot reproduce byte-for-byte. No "
@@ -107,6 +110,36 @@ GATES = {
 
 class RegistryError(Exception):
     pass
+
+
+# An entry name is `<repo>/<bundle directory>`, both issuer-controlled (the
+# directory is whatever the issuer committed under certifications/*). It
+# reaches a CI matrix, a job name and a command line, so it is held to a
+# conservative alphabet: anything else is a pending record, never an entry.
+_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}"
+                      r"/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+
+
+def _safe_name(name) -> bool:
+    return isinstance(name, str) and bool(_NAME_RE.fullmatch(name))
+
+
+_CHECKOUT_RE = re.compile(r"\bcheckout\s+([0-9a-fA-F]{7,40})\b")
+
+
+def _replay_checkouts(commands) -> list[str]:
+    """Every commit a replay block checks out, in order, deduplicated.
+
+    The block is opaque shell text, so this is a reading, not a parse: it
+    finds `checkout <hex>` tokens. It exists so an entry whose replay runs at
+    a commit other than issuer_commit says so in the registry rather than
+    only in its own replay.expected prose."""
+    out: list[str] = []
+    for c in commands if isinstance(commands, list) else []:
+        for m in _CHECKOUT_RE.finditer(c if isinstance(c, str) else ""):
+            if m.group(1) not in out:
+                out.append(m.group(1))
+    return out
 
 
 # Weekly semantic replay of these structurally valid bundles has failed.
@@ -223,8 +256,13 @@ def _entry(issuer: str, repo_url: str, bundle_path: str,
                       "field name (SPEC 2.5.1), and the version is written "
                       "by the issuer, so admitting it would let an issuer "
                       "relabel their own manifest out of the scope binding"]
+    name = f"{issuer.split('/')[1]}/{bundle_path.rsplit('/', 1)[-1]}"
+    if not _safe_name(name):
+        return None, [f"unsafe-name: {name!r} is not <repo>/<dir> over "
+                      "[A-Za-z0-9._-]; an entry name reaches CI command "
+                      "lines, so it is refused rather than quoted"]
     entry = {
-        "name": f"{issuer.split('/')[1]}/{bundle_path.rsplit('/', 1)[-1]}",
+        "name": name,
         "issuer": issuer,
         "issuer_repo": repo_url,
         # The issuer's own declaration, kept as a claim.
@@ -234,6 +272,11 @@ def _entry(issuer: str, repo_url: str, bundle_path: str,
         # the manifest records when the issuer emitted, this records where the
         # registry found the artifacts it hashed.
         "pinned_commit": pinned_commit,
+        # What the replay block actually checks out. Equal to issuer_commit
+        # for most bundles; where it is not (a bundle cut before its issuer
+        # had a regrader is replayed at the later commit that introduced it),
+        # this is the field that says so.
+        "replay_checks_out": _replay_checkouts(man["replay"]["commands"]),
         # WHICH RULE THIS ENTRY WAS ACCEPTED UNDER. 0.1 and 0.2 differ in what
         # they guarantee about the summary: 0.1 merges recomputation pools by
         # bare field name and admits a loose second tier, 0.2 keys them
@@ -325,7 +368,10 @@ def scan_issuer(cfg: dict) -> tuple[list[dict], list[dict]]:
         with tempfile.TemporaryDirectory() as td:
             bdir = pathlib.Path(td)
             for rel in rels:
-                p = bdir / rel
+                p = _contained(bdir, rel)
+                if p is None:
+                    raise RegistryError(f"{entry_name}: committed path "
+                                        f"{rel!r} is not a safe relative path")
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(_git(checkout, "cat-file", "blob",
                                    f"HEAD:{bp}/{rel}"))
@@ -362,10 +408,31 @@ def build(issuers: list[dict]) -> dict:
 
 
 # --------------------------------------------------------------------------
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A pinned URL names exact bytes at an exact place. A redirect would
+    fetch from somewhere the registry never named, so it is a failure."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code,
+                                     f"redirect to {newurl} refused", headers,
+                                     fp)
+
+
+MAX_FETCH_BYTES = 64 * 1024 * 1024
+
+
 def _fetch(url: str, timeout: float = 60.0) -> bytes:
+    if not (isinstance(url, str) and url.startswith("https://")):
+        # file://, http:// and every other scheme urllib would happily open
+        raise RegistryError(f"fetch-refused: {url!r}: only https:// artifact "
+                            "URLs are fetched")
+    opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
-            return r.read()
+        with opener.open(url, timeout=timeout) as r:
+            data = r.read(MAX_FETCH_BYTES + 1)
+            if len(data) > MAX_FETCH_BYTES:
+                raise RegistryError(f"fetch-refused: {url}: larger than "
+                                    f"{MAX_FETCH_BYTES} bytes")
+            return data
     except urllib.error.HTTPError as e:
         raise RegistryError(f"fetch-failed: {url}: HTTP {e.code} — is the "
                             "emitter commit pushed to main?")
@@ -374,6 +441,21 @@ def _fetch(url: str, timeout: float = 60.0) -> bytes:
 
 
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _contained(dest: pathlib.Path, rel) -> pathlib.Path | None:
+    """`dest / rel` when rel is the manifest or a safe relative path
+    (verify._safe_relpath: no `..`, not absolute, no drive, no backslash, no
+    control characters) that stays under dest once resolved; else None."""
+    if not (rel == "vac.json" or _safe_relpath(rel)):
+        return None
+    root = dest.resolve()
+    p = (dest / rel)
+    try:
+        p.resolve().relative_to(root)
+    except ValueError:
+        return None
+    return p
 
 
 def _mutable_ref_failures(doc: dict) -> list[str]:
@@ -426,12 +508,18 @@ def check_fetched(reg_path: pathlib.Path = REGISTRY,
                     failures.append(f"{e['name']}: {err}")
                     broken = True
                     continue
-                p = bdir / a["path"]
-                p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_bytes(data)
-                rels.append(a["path"])
-                actual = _sha256(p)
-                if actual != a["sha256"]:
+                p = _contained(bdir, a.get("path"))
+                if p is None:
+                    failures.append(f"unsafe-path: {e['name']}: artifact path "
+                                    f"{a.get('path')!r} escapes the bundle")
+                    broken = True
+                    continue
+                actual = hashlib.sha256(data).hexdigest()
+                if actual == a["sha256"]:
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(data)
+                    rels.append(a["path"])
+                else:
                     failures.append(
                         f"sha256-drift: {e['name']}/{a['path']}: registry "
                         f"{a['sha256']}, fetched {actual} — main has moved "
@@ -463,30 +551,49 @@ def check_fetched(reg_path: pathlib.Path = REGISTRY,
 def fetch_bundle(entry_name: str, dest: pathlib.Path,
                  reg_path: pathlib.Path = REGISTRY,
                  fetch=_fetch) -> list[str]:
-    """Download one accepted entry's artifacts into `dest`, refusing any byte
-    that does not hash to its registry pin."""
+    """Download one REPLAYABLE entry's artifacts into `dest`.
+
+    Every artifact path must stay under dest, every URL must pass the same
+    commit-pinning screen check_fetched applies, and every byte is hashed
+    BEFORE it is written: a download that does not hash to its pin never
+    touches the disk. An invalidated or otherwise non-replayable entry is
+    refused, since replaying a dead entry would report on a claim the
+    registry no longer makes."""
+    if not _safe_name(entry_name):
+        return [f"unsafe-name: {entry_name!r} is not a registry entry name"]
     doc = json.loads(reg_path.read_text(encoding="utf-8"))
     entry = next((e for e in doc.get("entries") or []
-                  if e["name"] == entry_name), None)
-    if entry is None:
-        names = [e["name"] for e in doc.get("entries") or []]
-        return [f"no accepted entry named {entry_name!r} in registry.json "
-                f"(accepted: {names or 'none'})"]
-    failures: list[str] = []
+                  if e.get("name") == entry_name), None)
+    if entry is None or not _replayable(entry):
+        names = [e["name"] for e in doc.get("entries") or []
+                 if _replayable(e)]
+        why = ("" if entry is None
+               else f" (it exists with status {entry.get('status')!r}, "
+                    "which is not replayed)")
+        return [f"no accepted entry named {entry_name!r} in registry.json"
+                f"{why} (accepted: {names or 'none'})"]
+    failures = _mutable_ref_failures({"entries": [entry]})
+    for a in entry.get("artifacts") or []:
+        if _contained(dest, a.get("path")) is None:
+            failures.append(f"unsafe-path: {entry_name}: artifact path "
+                            f"{a.get('path')!r} escapes --dest")
+    if failures:
+        return failures
     for a in entry["artifacts"]:
         try:
             data = fetch(a["url"])
         except RegistryError as err:
             failures.append(str(err))
             continue
-        p = dest / a["path"]
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data)
-        actual = _sha256(p)
+        actual = hashlib.sha256(data).hexdigest()
         if actual != a["sha256"]:
             failures.append(f"sha256-mismatch: {a['path']}: registry "
                             f"{a['sha256']}, fetched {actual} — refusing "
                             "the download; the registry pin is the contract")
+            continue
+        p = _contained(dest, a["path"])
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
     return failures
 
 
@@ -549,6 +656,11 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["--emit-matrix"]:
         doc = json.loads(REGISTRY.read_text(encoding="utf-8"))
         m = matrix(doc)
+        bad = [e["name"] for e in m if not _safe_name(e["name"])]
+        if bad:
+            print(f"unsafe entry name(s) {bad!r}: refusing to emit a matrix "
+                  "that reaches CI command lines", file=sys.stderr)
+            return 1
         if not m:
             print(f"no accepted entries in registry.json — nothing to "
                   f"replay; {len(doc.get('pending') or [])} pending "

@@ -108,8 +108,13 @@ DESELECT: list[str] = [
 # reachable through a render that is listed, correctly hashed and not valid
 # UTF-8, they had no test, and they were the only survivors of a sweep with
 # that entry removed. tests/test_refusals_render.py covers them now.
-EXPECT_RAW_SITES = 172      # lines matching REFUSAL in vac/verify.py
-EXPECT_SCORED_SITES = 170   # the above minus EXCLUDE
+# 172/170 became 177/175 with the hostile-input hardening: a version map with
+# no pinned value, a version value that is not a string, a case or Unicode
+# collision between evidence paths, an artifact reached through a symlinked
+# parent directory, and a boolean standing in for a bound number. Each is
+# reachable from a bundle and each has a test, so none is excluded.
+EXPECT_RAW_SITES = 177      # lines matching REFUSAL in vac/verify.py
+EXPECT_SCORED_SITES = 175   # the above minus EXCLUDE
 
 EXCLUDE: dict[str, tuple[int, str]] = {
     "{md_rel}: {e}": (1,

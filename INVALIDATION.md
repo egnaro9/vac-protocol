@@ -62,7 +62,7 @@ tampered evidence/bundle.json -> 04931fe8d466c2cfdbf3c15013d8aa013bc54a2e340fb89
 ```
 $ python -m vac.verify demo
 FAIL sha256-mismatch: evidence/bundle.json: manifest 04931fe8d466c2cfdbf3c15013d8aa013bc54a2e340fb89737972ef3612550d4, file 64931fe8d466c2cfdbf3c15013d8aa013bc54a2e340fb89737972ef3612550d4
-structural verification: FAIL: 1 named reason(s) (demo)
+structural verification: FAIL — 1 named reason(s) (demo)
   proved offline: manifest schema, artifact presence + sha256, bundle closure,
   stated limitations, stamp agreement, declared results recomputed from artifacts.
 semantic replay: NOT run by this tool. A structural PASS means the bundle is

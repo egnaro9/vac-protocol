@@ -31,6 +31,7 @@ import re
 import sys
 import tarfile
 import tempfile
+import unicodedata
 
 VAC_VERSION = "0.1"          # what a fresh draft is stamped with
 SUPPORTED_VERSIONS = ("0.1", "0.2")
@@ -70,6 +71,13 @@ def _hashable(v) -> bool:
     return True
 
 
+def _fold(p: str) -> str:
+    """The key two paths collide under on a case-insensitive or Unicode-
+    normalising filesystem: NFC, then casefold, then NFC again."""
+    return unicodedata.normalize(
+        "NFC", unicodedata.normalize("NFC", p).casefold())
+
+
 def _safe_relpath(p) -> bool:
     """Relative, forward-slash, no traversal, not the manifest itself."""
     if not _nonempty_str(p) or p == "vac.json" or "\\" in p:
@@ -101,6 +109,30 @@ _JSON_STRING_END = re.compile(r'["\\]')
 
 class _TooDeep(ValueError):
     """Raised by _json_loads, before parsing, for text nested too deep."""
+
+
+# Integer literals (SPEC.md section 4). CPython 3.11+ refuses to convert an
+# integer string longer than sys.get_int_max_str_digits() (4300 by default,
+# settable per host down to 640 or off entirely with 0), and it raises a bare
+# ValueError, which is not a JSONDecodeError, so it escaped every handler as a
+# traceback. 3.10.0 to 3.10.6 have no limit at all. Deciding the length here,
+# at 640 digits (the lowest limit any host can set short of turning it off),
+# makes the refusal the same on every host and keeps every accepted integer
+# printable everywhere.
+MAX_INT_DIGITS = 640
+
+
+def _parse_int(s: str) -> int:
+    if len(s.lstrip("-")) > MAX_INT_DIGITS:
+        raise _BadNumber(f"integer literal longer than {MAX_INT_DIGITS} "
+                         "digits")
+    return int(s)
+
+
+class _BadNumber(ValueError):
+    """Raised while parsing for a number literal this verifier refuses."""
+
+
 
 
 def _nesting_exceeds(text: str, limit: int) -> bool:
@@ -164,9 +196,19 @@ def _json_loads(text: str, *, lines: bool = False):
                 where = f"line {n} " if lines else ""
                 raise _TooDeep(f"{where}nested deeper than {MAX_JSON_DEPTH} "
                                "levels")
+    def one(doc: str):
+        # The integer bound above, and every parse-time ValueError turned into
+        # a JSONDecodeError, so each caller's existing handler names it.
+        try:
+            return json.loads(doc, parse_int=_parse_int)
+        except json.JSONDecodeError:
+            raise
+        except ValueError as e:  # _BadNumber, or any other parse ValueError
+            raise json.JSONDecodeError(str(e), doc, 0) from None
+
     if not lines:
-        return json.loads(text)
-    return [json.loads(row) for row in text.splitlines() if row.strip()]
+        return one(text)
+    return [one(row) for row in text.splitlines() if row.strip()]
 
 
 # --------------------------------------------------------------------------
@@ -242,9 +284,20 @@ def _validate_manifest(m: dict) -> list[str]:
         f.append("schema-violation: subject.kind: "
                  "must be 'agent' or 'suite-archetype'")
     need(subject, "subject.id", _nonempty_str, "non-empty string required")
-    if not (isinstance(subject.get("version"), dict) and subject["version"]):
+    sver = subject.get("version")
+    if not (isinstance(sver, dict) and sver):
         f.append("schema-violation: subject.version: at least one pinned "
                  "identifier required — an unpinned subject is unverifiable")
+    elif not any(_nonempty_str(v) for v in sver.values()):
+        # A map whose every value is null or "" names components without
+        # pinning any of them. null stays legal BESIDE a real pin (an issuer
+        # may say a component's version is unknown), never instead of one.
+        f.append("schema-violation: subject.version: no pinned identifier; "
+                 "every value is null or empty, and at least one must be a "
+                 "non-empty string")
+    elif not all(v is None or isinstance(v, str) for v in sver.values()):
+        f.append("schema-violation: subject.version: each value must be a "
+                 "string (or null for a component whose version is unknown)")
 
     proto = need(m, "protocol", lambda v: isinstance(v, dict),
                  "object required") or {}
@@ -261,6 +314,7 @@ def _validate_manifest(m: dict) -> list[str]:
         f.append("schema-violation: evidence: non-empty array required")
     else:
         seen: set[str] = set()
+        folded: dict[str, str] = {}
         for i, e in enumerate(ev):
             if not isinstance(e, dict) or not _safe_relpath(e.get("path")):
                 f.append(f"schema-violation: evidence[{i}].path: safe "
@@ -271,6 +325,16 @@ def _validate_manifest(m: dict) -> list[str]:
                          "lowercase hex chars required")
             if e["path"] in seen:
                 f.append(f"duplicate-artifact: {e['path']}")
+            else:
+                key = _fold(e["path"])
+                if key in folded:
+                    # Two names one case-insensitive or normalising filesystem
+                    # (macOS, Windows) stores as ONE file: the verdict would
+                    # depend on the host the bundle is unpacked on.
+                    f.append(f"duplicate-artifact: {e['path']}: collides with "
+                             f"{folded[key]} under case or Unicode folding")
+                else:
+                    folded[key] = e["path"]
             seen.add(e["path"])
 
     results = need(m, "results", lambda v: isinstance(v, dict),
@@ -311,6 +375,19 @@ def _validate_manifest(m: dict) -> list[str]:
 
 # --------------------------------------------------------------------------
 # Artifacts: presence, sha256, closure.
+def _linked_parent(bundle_dir: pathlib.Path, rel: str) -> str | None:
+    """The first parent directory of `rel`, inside the bundle, that is a
+    symlink, or None. Checked component by component with lstat semantics,
+    so nothing is ever read through the link."""
+    parts = pathlib.PurePosixPath(rel).parts[:-1]
+    cur = bundle_dir
+    for i, part in enumerate(parts):
+        cur = cur / part
+        if cur.is_symlink():
+            return "/".join(parts[:i + 1])
+    return None
+
+
 def _verify_artifacts(bundle_dir: pathlib.Path,
                       m: dict) -> tuple[list[str], set[str]]:
     """Returns (failures, paths whose bytes are hash-verified and usable)."""
@@ -322,6 +399,14 @@ def _verify_artifacts(bundle_dir: pathlib.Path,
     trusted: set[str] = set()
     for e in entries:
         p = bundle_dir / e["path"]
+        linked = _linked_parent(bundle_dir, e["path"])
+        if linked is not None:
+            # A symlinked DIRECTORY on the way to the artifact: is_symlink()
+            # on the final component says False, and hashing would read the
+            # outside file and print its digest. Name the link, read nothing.
+            f.append(f"unsafe-bundle: {e['path']}: reached through symlinked "
+                     f"directory {linked}")
+            continue
         if p.is_symlink():
             # Named BEFORE anything is read through the link. is_file()
             # FOLLOWS a symlink, so a linked artifact hashes the bytes it
@@ -1869,6 +1954,17 @@ def _summary_outruns(summary: dict, pools: list[dict],
             for i in range(len(node) - 1, -1, -1):
                 stack.append((node[i], f"{path}[{i}]", key))
         elif isinstance(node, bool):
+            # isinstance(True, int) and True == 1, so a boolean used to
+            # satisfy a recomputed count of 1 (or 0). Wherever the rule
+            # below would compare it as a number (its key binds a recomputed
+            # field, or under 0.1 it equals some recomputed quantity), a
+            # boolean is a retyped number and is refused; anywhere else it is
+            # a descriptive flag and passes through.
+            k = path[len("summary."):] if v2 else key
+            if k in by_field or (not v2 and node in all_vals):
+                f.append(f"summary-outruns-checks: {path}: declares {node!r} "
+                         "as a JSON boolean where a recomputed number binds; "
+                         "a numeric headline must be a JSON number")
             continue
         elif isinstance(node, str) and _NUMERIC_STR.fullmatch(node.strip()):
             # A lie typed as a string used to walk straight through: retype
@@ -2022,32 +2118,91 @@ def verify_bundle(bundle_dir: pathlib.Path) -> list[str]:
     return failures
 
 
+# Archive limits (SPEC.md section 1). Every one is decided from the member
+# headers BEFORE anything is written, so a hostile archive costs at most the
+# time to read its headers, never the disk it claims. They are far above any
+# real bundle (the largest registered one is under 2 MiB) and far below what a
+# CI runner or a laptop can absorb.
+MAX_ARCHIVE_MEMBERS = 10_000
+MAX_ARCHIVE_BYTES = 256 * 1024 * 1024      # total declared member size
+MAX_ARCHIVE_RATIO = 200                    # declared bytes per archive byte
+_RATIO_FLOOR = 8 * 1024 * 1024             # the ratio applies above this
+MAX_MEMBER_DEPTH = 32                      # path components per member
+MAX_MEMBER_NAME = 1024                     # characters per member name
+
+
+def _vet_members(tf: tarfile.TarFile, archive_size: int) -> list:
+    """Every member, vetted, or ValueError naming the first unsafe one."""
+    members: list = []
+    seen: dict[str, str] = {}
+    folded: dict[str, str] = {}
+    total = 0
+    for mem in tf:  # lazily: the count limit stops a header flood early
+        if len(members) >= MAX_ARCHIVE_MEMBERS:
+            raise ValueError(f"more than {MAX_ARCHIVE_MEMBERS} members")
+        # Vet under BOTH flavours. A member named with Windows separators
+        # ("..\\..\\evil") has no ".." part under PurePosixPath, so a
+        # posix-only check accepts a genuine escape, and on pythons
+        # without filter= the fallback below then writes it.
+        pp = pathlib.PurePosixPath(mem.name)
+        wp = pathlib.PureWindowsPath(mem.name)
+        if not pp.parts or not wp.parts:
+            # '.' and './' are the archive's own root entry, which is
+            # what "tar -czf b.tar.gz ." writes first. Only an
+            # empty-named FILE is the crash vector, where extractall
+            # raises an OSError straight out of main.
+            if mem.isdir():
+                continue
+            raise ValueError(f"unsafe member {mem.name!r}")
+        if (pp.is_absolute() or ".." in pp.parts
+                or wp.is_absolute() or wp.drive or wp.root
+                or ".." in wp.parts
+                or not (mem.isfile() or mem.isdir()) or mem.issparse()):
+            raise ValueError(f"unsafe member {mem.name!r}")
+        if len(mem.name) > MAX_MEMBER_NAME or len(pp.parts) > MAX_MEMBER_DEPTH:
+            # extractall creates parents with a recursive os.makedirs, which
+            # gives out at the host's recursion limit: a deep name crashed
+            # with a RecursionError instead of naming a reason.
+            raise ValueError(f"member nested deeper than {MAX_MEMBER_DEPTH} "
+                             f"components or named longer than "
+                             f"{MAX_MEMBER_NAME} characters: "
+                             f"{mem.name[:80]!r}...")
+        total += max(mem.size, 0)
+        if total > MAX_ARCHIVE_BYTES:
+            raise ValueError(f"members declare more than {MAX_ARCHIVE_BYTES} "
+                             "bytes in total; refused before extraction")
+        if total > _RATIO_FLOOR and total > MAX_ARCHIVE_RATIO * max(
+                archive_size, 1):
+            raise ValueError(f"members declare {total} bytes from a "
+                             f"{archive_size}-byte archive, a ratio above "
+                             f"{MAX_ARCHIVE_RATIO}:1; refused before "
+                             "extraction")
+        # Normalised name: "./a", "a" and "a/" are one path on disk.
+        norm = "/".join(x for x in pp.parts if x != ".")
+        if norm in seen and not (mem.isdir() and seen[norm] == "dir"):
+            # Last-one-wins on extraction, first-one-wins in other tools:
+            # two readers of one verified archive would see different bytes.
+            raise ValueError(f"duplicate member {mem.name!r}")
+        key = _fold(norm)
+        if key in folded and folded[key] != norm:
+            raise ValueError(f"members {folded[key]!r} and {mem.name!r} "
+                             "collide under case or Unicode folding, so "
+                             "the extracted tree would depend on the host "
+                             "filesystem")
+        seen[norm] = "dir" if mem.isdir() else "file"
+        folded.setdefault(key, norm)
+        members.append(mem)
+    return members
+
+
 def _extract_tar(tar_path: pathlib.Path, dest: pathlib.Path) -> None:
+    size = tar_path.stat().st_size
     with tarfile.open(tar_path, "r:*") as tf:
-        for mem in tf.getmembers():
-            # Vet under BOTH flavours. A member named with Windows separators
-            # ("..\\..\\evil") has no ".." part under PurePosixPath, so a
-            # posix-only check accepts a genuine escape, and on pythons
-            # without filter= the fallback below then writes it.
-            pp = pathlib.PurePosixPath(mem.name)
-            wp = pathlib.PureWindowsPath(mem.name)
-            if not pp.parts or not wp.parts:
-                # '.' and './' are the archive's own root entry, which is
-                # what "tar -czf b.tar.gz ." writes first. Only an
-                # empty-named FILE is the crash vector, where extractall
-                # raises an OSError straight out of main.
-                if mem.isdir():
-                    continue
-                raise ValueError(f"unsafe member {mem.name!r}")
-            if (pp.is_absolute() or ".." in pp.parts
-                    or wp.is_absolute() or wp.drive or wp.root
-                    or ".." in wp.parts
-                    or not (mem.isfile() or mem.isdir())):
-                raise ValueError(f"unsafe member {mem.name!r}")
+        members = _vet_members(tf, size)
         try:
-            tf.extractall(dest, filter="data")
+            tf.extractall(dest, members=members, filter="data")
         except TypeError:  # no filter= on this python; members vetted above
-            tf.extractall(dest)
+            tf.extractall(dest, members=members)
     # SPEC 1: a bundle ships as "a .tar.gz OF THE DIRECTORY", so anything
     # sitting beside the bundle root is not part of the bundle and would
     # never be reached by the closure walk. Name it here, where the cause is
@@ -2146,7 +2301,8 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as td:
             try:
                 _extract_tar(target, pathlib.Path(td))
-            except (ValueError, OSError, tarfile.TarError) as e:
+            except (ValueError, OSError, tarfile.TarError,
+                    RecursionError) as e:
                 print(_printable(f"FAIL unsafe-archive: {e}"))
                 print(_printable("structural verification: FAIL — 1 named "
                                  f"reason(s) ({target.name})"))

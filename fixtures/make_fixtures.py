@@ -110,7 +110,10 @@ import re
 import shutil
 import sys
 
-from vac.draft import draft_manifest
+# Runnable from a plain checkout, without `pip install -e .`.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from vac.draft import draft_manifest  # noqa: E402
 
 COMMIT = "f1e2d3c"
 TASKSET_HASH = "00112233445566aa"
