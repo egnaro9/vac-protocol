@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -91,18 +91,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e .
-      - name: valid bundle verifies clean
-        run: python -m vac.verify fixtures/valid
-      - name: every tampered bundle is refused
-        run: |
-          set -e
-          for d in fixtures/tamper-*; do
-            if python -m vac.verify "$d"; then
-              echo "LIVENESS FAILURE: $d verified clean, so the gate cannot block"
-              exit 1
-            fi
-          done
+      - name: valid verifies clean; every tamper-* and attack-* is refused
+        # count-guarded: an empty glob would otherwise "refuse" its own
+        # literal pattern and pass with no fixtures at all
+        run: sh tools/fixture_liveness.sh 25
       - name: fixtures regenerate byte-identically
         run: |
           python fixtures/make_fixtures.py
           git diff --exit-code fixtures/
+          untracked="$(git status --porcelain --untracked-files=all fixtures/)"
+          if [ -n "$untracked" ]; then
+            echo "fixture regeneration left untracked or changed files:"
+            echo "$untracked"
+            exit 1
+          fi

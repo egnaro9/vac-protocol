@@ -58,8 +58,25 @@ verified bundle cannot smuggle content. Bundles MAY be shipped as a
 Evidence bundles MUST NOT contain symbolic links. The verifier rejects
 both file and directory symlinks, including links whose targets are
 inside the bundle (`unsafe-bundle`). A link is refused before anything
-is read through it, so a linked artifact is never hashed. The directory
+is read through it, so a linked artifact is never hashed. That includes a
+symlinked parent directory on the way to a listed artifact: every
+component of the path is checked, not only the last. The directory
 path and the `.tar.gz` path give the same answer to the same bundle.
+
+Two evidence paths that differ only by letter case or Unicode
+normalisation (NFC, then casefold) are one file on macOS and Windows
+filesystems, so they are refused as `duplicate-artifact` whatever host
+verifies them.
+
+An archive is refused as `unsafe-archive`, from its member headers and
+before anything is written, when it has duplicate members (after
+normalising `./a`, `a` and `a/`), members whose names collide under case
+or Unicode folding, sparse members, a member path deeper than 32
+components or longer than 1024 characters, more than 10,000 members,
+more than 256 MiB of declared member bytes in total, or more than 8 MiB
+of declared bytes at a ratio above 200 declared bytes per archive byte.
+No real bundle comes near these limits; they keep a verifier's disk and
+stack independent of what the archive claims.
 
 ## 2. `vac.json`. The manifest
 
@@ -96,7 +113,7 @@ does not carry advertisements.
 |---|---|---|
 | `kind` | string | `"agent"` or `"suite-archetype"` |
 | `id` | string | non-empty; the subject's name as the issuer ran it |
-| `version` | object | **non-empty**; every identifier that pins the exact subject. Model id, harness commit, config, seed, rate. Free-form keys; a claim about an unpinned subject is unverifiable and rejected |
+| `version` | object | **non-empty**; every identifier that pins the exact subject. Model id, harness commit, config, seed, rate. Free-form keys. Each value is a string, or `null` for a component whose version is unknown, and at least one value is a non-empty string: a map of nulls names components without pinning any. A claim about an unpinned subject is unverifiable and rejected |
 
 ### 2.3 `protocol`
 
@@ -152,7 +169,12 @@ values pass through") was found to admit a total forgery: retyping every
 number in `summary` as a string moved the whole headline out of the
 comparison, with no artifact touched and no hash re-pinned. The spec had
 permitted a class of lie it had not imagined. If an issuer genuinely needs
-prose, it must not be a bare numeral.
+prose, it must not be a bare numeral. A JSON boolean is not a number
+either: `true` equals 1 to a careless comparison, so a boolean the
+binding rule below would compare as a number (its key binds a recomputed
+field, or under 0.1 it equals some recomputed quantity) is refused with
+the same reason. Any other boolean is a descriptive flag and passes
+through.
 
 Closure, too, is part of "recomputed from artifacts": every artifact listed
 in `evidence` MUST be referenced by at least one check.
@@ -680,10 +702,16 @@ Two distinct acts, never to be conflated:
   `check-artifact-not-listed`, `artifact-unparsable`, `summary-mismatch`,
   `summary-outruns-checks`,
   `raw-aggregate-mismatch`, `stamp-mismatch`, `missing-issuer-commit`,
-  `issuer-commit-mismatch`, `unsafe-archive`, `unsafe-bundle`).
-- **Semantic replay**: clone the issuer at `issuer_commit`, run its
-  deterministic regrader/audit per `replay.commands`, compare against
-  `replay.expected`. This re-earns the verdicts. The structural verifier
+  `issuer-commit-mismatch`, `unsafe-archive`, `unsafe-bundle`,
+  `unscopable-check`, `evidence-unchecked`).
+- **Semantic replay**: run `replay.commands`, which clone the issuer and
+  check out a commit, run its deterministic regrader/audit, and compare
+  against `replay.expected`. The commit checked out is normally
+  `issuer_commit`. A bundle cut before its issuer had a regrader may be
+  replayed at the later commit that introduced it, and then its
+  `replay.expected` says so; the registry records every commit a replay
+  block checks out as `replay_checks_out`, so that difference is visible
+  per entry rather than only in prose. This re-earns the verdicts. The structural verifier
   never performs it and says so in its output. A structural PASS means
   the bundle is *internally honest*, not that the issuer's grader agrees.
 
@@ -710,10 +738,17 @@ re-verifies every accepted registry entry whenever the verifier changes
 (`python -m vac.registry --check-fetched`), so no existing bundle
 changes how it verifies.
 
+Integer literals are bounded the same way. CPython 3.11 and later refuse
+to convert an integer string longer than a host-settable limit (4300
+digits by default, as low as 640), and 3.10.0 to 3.10.6 have no limit, so
+the same bytes parsed on one host and raised on another. An integer
+literal longer than 640 digits is refused as `invalid-json` in the
+manifest and as `artifact-unparsable` in an artifact, on every host.
+
 ## 5. Registry rules
 
 A registry is a curated list of accepted bundles (in this repo:
-`registry.json`, landing in a follow-up commit. See README). Whatever
+`registry.json`. See README). Whatever
 its form, a registry MUST reject a claim when any of the following holds:
 
 1. **Unpinned versions**: no `issuer_commit`, or `subject.version`

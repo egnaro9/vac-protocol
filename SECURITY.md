@@ -28,8 +28,10 @@ Report it if you can do any of these.
   OS, filesystem, locale or Python version. A protocol whose premise is that a
   stranger gets the same answer offline has no tolerance for this.
 - **Escape the bundle directory during verification.** Path traversal, absolute
-  or drive-anchored paths, tar member escape, symlink escape. `vac/verify.py:74`
-  and `vac/verify.py:325` are the current defenses; getting past them is a
+  or drive-anchored paths, tar member escape, symlink escape. `_safe_relpath`,
+  `_linked_parent` and the symlink checks in `_verify_artifacts`, and
+  `_vet_members` for archives (all in `vac/verify.py`) are the current
+  defenses; getting past them is a
   finding.
 - **Make the verifier hang, exhaust memory, or crash instead of naming a
   reason.** A verifier that dies is a verifier that did not refuse. Quadratic

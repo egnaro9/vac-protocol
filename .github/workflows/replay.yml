@@ -3,8 +3,9 @@ name: replay
 # run by CI on a machine that saw none of the evidence being made. For every
 # accepted registry entry: download the artifacts at their registry URLs,
 # refuse any byte that does not hash to its pin, re-run structural
-# verification, then execute the bundle's own replay block VERBATIM — clone
-# the issuer, check out the pinned commit, install, and re-earn the verdicts
+# verification, then execute the bundle's own replay block VERBATIM: clone
+# the issuer, check out the commit(s) the block names (registry field
+# replay_checks_out; normally issuer_commit), install, and re-earn the verdicts
 # with the issuer's own deterministic regrader (certlab: python -m
 # certlab.regrade over the downloaded bundle; fleet: python audit/run_audit.py
 # then cmp byte-identity against the downloaded results; evalmut: evalmut run
@@ -12,9 +13,11 @@ name: replay
 # payload; crashkit and model-drift: the issuer's own emit_vac.py then cmp
 # byte-identity against every downloaded artifact). The commands are
 # not trusted blindly: they were sha256-pinned through the registry and
-# reviewed at admission, and profile predicates below refuse the one known
-# soft exit (certlab's regrade exits 0 when it REFUSES a stale bundle — a
-# refusal is not a replay).
+# reviewed at admission. tools/replay_predicates.py then judges the run from
+# two records the block cannot talk its way past: a cmp log written by
+# tools/replay-bin/cmp for every byte-compare that actually ran, and, for
+# certlab, regrade's own per-bundle status lines (it exits 0 when it REFUSES
+# a stale bundle, and a refusal is not a replay).
 #
 # Until every issuer has pushed the pinned commits and emitted bundles to its
 # public main, this workflow FAILS — with the precise reason each time (HTTP
@@ -34,6 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -46,13 +51,22 @@ jobs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - run: pip install -e .
       - id: m
         name: accepted entries become the replay matrix
-        run: echo "matrix=$(python -m vac.registry --emit-matrix)" >> "$GITHUB_OUTPUT"
+        # The assignment is its own command so that a failing --emit-matrix
+        # (no replayable entries, or an unsafe entry name) fails this step.
+        # Inside echo's argument, bash -e ignores a failing substitution and
+        # writes an empty matrix.
+        shell: bash
+        run: |
+          matrix="$(python -m vac.registry --emit-matrix)"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
   replay:
     needs: entries
     strategy:
@@ -61,8 +75,18 @@ jobs:
         entry: ${{ fromJSON(needs.entries.outputs.matrix) }}
     name: ${{ matrix.entry.name }}
     runs-on: ubuntu-latest
+    env:
+      # Matrix values reach the shell through the environment, never by
+      # ${{ }} interpolation into run: text, so an entry name cannot become
+      # shell syntax. vac.registry also refuses any name outside
+      # [A-Za-z0-9._-]/[A-Za-z0-9._-].
+      VAC_ENTRY: ${{ matrix.entry.name }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # the replay block runs issuer code in this workspace; leave no
+          # token in .git/config for it to find
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -71,116 +95,33 @@ jobs:
           node-version: "22"   # fleet replay shells out to `npx promptfoo`
       - run: pip install -e .
       - name: download every artifact by registry URL, refusing hash drift
-        run: python -m vac.registry --fetch-bundle "${{ matrix.entry.name }}" --dest bundle
+        run: python -m vac.registry --fetch-bundle "$VAC_ENTRY" --dest bundle
       - name: structural verification of the downloaded bundle
         run: python -m vac.verify bundle
       - name: run the bundle's replay block verbatim at the pinned issuer
         # shell: bash is load-bearing: Actions' default `bash -e {0}` has NO
         # pipefail, so the tee pipe would mask a failing replay.sh with tee's
-        # exit 0 — a byte-divergent cmp would go green. `shell: bash` runs
-        # --noprofile --norc -eo pipefail.
+        # exit 0. `shell: bash` runs --noprofile --norc -eo pipefail. Even so,
+        # set -e does not see a failure in a non-final && command, so the
+        # step's exit is not the verdict: the predicates step below is.
+        # tools/replay-bin goes first on PATH so every cmp is logged.
         shell: bash
         run: |
           jq -r '.replay.commands[]' bundle/vac.json > replay.sh
           echo "--- replay block (sha256-pinned via the registry) ---"
           cat replay.sh
           echo "--- expected: $(jq -r '.replay.expected' bundle/vac.json)"
+          export VAC_CMP_LOG="$RUNNER_TEMP/vac-cmp.log"
+          : > "$VAC_CMP_LOG"
+          export PATH="$GITHUB_WORKSPACE/tools/replay-bin:$PATH"
+          export LC_ALL=C
           cd bundle
           bash -euxo pipefail ../replay.sh 2>&1 | tee ../transcript.txt
-      - name: certlab predicate — 'consistent' or it did not happen
-        # regrade exits 0 both when verdicts recompute identical AND when it
-        # refuses a bundle whose task-set hashes drifted ("stale-code"). A
-        # refusal at the pinned commit means the pin is wrong; silence is
-        # never success here.
-        run: |
-          if jq -e '[.results.checks[].profile] | index("certlab-bundle-v1")' bundle/vac.json > /dev/null; then
-            if grep -Eq 'stale-code|cannot regrade' transcript.txt; then
-              echo "regrade REFUSED at the pinned commit — issuer_commit/replay commit does not regrade this bundle (drifted task set or wrong pin)"
-              exit 1
-            fi
-            if ! grep -q 'consistent' transcript.txt; then
-              echo "regrade never reported 'consistent' — the verdicts were not re-earned"
-              exit 1
-            fi
-          else
-            echo "no certlab-bundle-v1 check in this bundle; predicate not applicable"
-          fi
-      - name: fleet predicate — every byte-compare ran AND succeeded
-        # Two directions, both required: a replay block that never compared
-        # bytes proves nothing (absence-assertion needs a liveness check),
-        # and a cmp that ran but FAILED must not ride on the shell's exit
-        # alone — this predicate holds even if the pipe semantics above ever
-        # regress. xtrace prints `+ cmp a b`; a failing cmp prints `a b
-        # differ` to the transcript, and a diverged file count is a hard no.
-        run: |
-          if jq -e '[.results.checks[].profile] | index("fleet-board-v1")' bundle/vac.json > /dev/null; then
-            if ! grep -q '+ cmp ' transcript.txt; then
-              echo "fleet replay block executed no cmp — byte-identity with the downloaded results was never checked"
-              exit 1
-            fi
-            if grep -E 'differ|EOF on' transcript.txt; then
-              echo "a byte-compare FAILED — the pinned commit does not reproduce the registered bytes"
-              exit 1
-            fi
-          else
-            echo "no fleet-board-v1 check in this bundle; predicate not applicable"
-          fi
-      - name: evalmut predicate — every byte-compare ran AND succeeded
-        # Same two directions as the fleet predicate: a replay block that
-        # never compared bytes proves nothing, and a cmp that ran but FAILED
-        # must not ride on the shell's exit alone. One evalmut-specific trap,
-        # named in SPEC.md section 3.3: `evalmut run` exits 1 BY DESIGN when
-        # the run finds serious holes — the finding IS the result — so the
-        # bundle's replay block must absorb that exit itself; this predicate
-        # judges only the byte-compares.
-        run: |
-          if jq -e '[.results.checks[].profile] | index("evalmut-run-v1")' bundle/vac.json > /dev/null; then
-            if ! grep -q '+ cmp ' transcript.txt; then
-              echo "evalmut replay block executed no cmp — byte-identity with the downloaded payload was never checked"
-              exit 1
-            fi
-            if grep -E 'differ|EOF on' transcript.txt; then
-              echo "a byte-compare FAILED — the pinned commit does not reproduce the registered bytes"
-              exit 1
-            fi
-          else
-            echo "no evalmut-run-v1 check in this bundle; predicate not applicable"
-          fi
-      - name: crashkit predicate — every byte-compare ran AND succeeded
-        # Same two directions again: crashkit's replay re-runs its emitter
-        # (which itself refuses on twin-control drift, SPEC.md section 3.4)
-        # and cmp-compares all nine artifacts — a transcript with no cmp
-        # proves nothing, and a cmp that ran but FAILED must not ride on
-        # the shell's exit alone.
-        run: |
-          if jq -e '[.results.checks[].profile] | index("crashkit-battery-v1")' bundle/vac.json > /dev/null; then
-            if ! grep -q '+ cmp ' transcript.txt; then
-              echo "crashkit replay block executed no cmp — byte-identity with the downloaded artifacts was never checked"
-              exit 1
-            fi
-            if grep -E 'differ|EOF on' transcript.txt; then
-              echo "a byte-compare FAILED — the pinned commit does not reproduce the registered bytes"
-              exit 1
-            fi
-          else
-            echo "no crashkit-battery-v1 check in this bundle; predicate not applicable"
-          fi
-      - name: modeldrift predicate — every byte-compare ran AND succeeded
-        # Same two directions: model-drift's replay re-derives the whole
-        # bundle from the committed rows (emit_vac.py refuses when the two
-        # board stores disagree, SPEC.md section 3.5) and cmp-compares all
-        # eight artifacts, then runs the issuer's pytest suite as the
-        # semantic backstop; this predicate judges only the byte-compares.
-        run: |
-          if jq -e '[.results.checks[].profile] | index("modeldrift-board-v1")' bundle/vac.json > /dev/null; then
-            if ! grep -q '+ cmp ' transcript.txt; then
-              echo "modeldrift replay block executed no cmp — byte-identity with the downloaded artifacts was never checked"
-              exit 1
-            fi
-            if grep -E 'differ|EOF on' transcript.txt; then
-              echo "a byte-compare FAILED — the pinned commit does not reproduce the registered bytes"
-              exit 1
-            fi
-          else
-            echo "no modeldrift-board-v1 check in this bundle; predicate not applicable"
-          fi
+      - name: replay predicates (every byte-compare ran and held; regrade said consistent)
+        if: always()
+        run: >-
+          python tools/replay_predicates.py
+          --manifest bundle/vac.json
+          --transcript transcript.txt
+          --cmp-log "$RUNNER_TEMP/vac-cmp.log"
+          --bundle-dir bundle
