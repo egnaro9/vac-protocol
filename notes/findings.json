@@ -1,7 +1,7 @@
 {
  "schema": "drift-notes/finding@1",
  "source": "vac-protocol",
- "generated": "2026-12-21",
+ "generated": "2026-12-28",
  "findings": [
   {
    "kind": "replay-change",
@@ -11,15 +11,15 @@
    "run_key": [
     "replay@aecc4518e00dbd16"
    ],
-   "when": "2026-12-21",
+   "when": "2026-12-28",
    "evidence": [
     {
      "claim": "the weekly independent replay outcome changed",
-     "how": "run 50811381607 on 2026-12-21, workflow replay.yml, overall success"
+     "how": "run 52318818854 on 2026-12-28, workflow replay.yml, overall success"
     },
     {
      "claim": "agent-certlab/claude-code-cloud-2026-10-11 appears in the replay for the first time",
-     "how": "absent from notes/baseline.json, present in run 50811381607"
+     "how": "absent from notes/baseline.json, present in run 52318818854"
     },
     {
      "claim": "the cause is not established by this signal alone",
