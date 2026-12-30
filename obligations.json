@@ -30,6 +30,7 @@
    "addressee_basis": "derived-from-token-prefix",
    "refusal_site": "unsafe-bundle",
    "evaluation_sites": [
+    "tests/test_refusals_hostile_archives_and_values.py::test_an_artifact_behind_a_symlinked_directory_is_never_read",
     "tests/test_verify.py::test_a_symlinked_artifact_does_not_leak_the_outside_digest",
     "tests/test_verify.py::test_a_symlinked_artifact_is_refused",
     "tests/test_verify.py::test_a_symlinked_directory_cannot_smuggle_an_unlisted_file"
@@ -39,7 +40,7 @@
   },
   {
    "obligation_id": "SPEC-03",
-   "source_span": "SPEC.md:109",
+   "source_span": "SPEC.md:126",
    "section": "2.3 `protocol`",
    "normative_text": "| `grading` | string | non-empty; how verdicts are computed: MUST describe a deterministic procedure |",
    "property_token": "protocol.grading.describes_deterministic_process",
@@ -52,7 +53,7 @@
   },
   {
    "obligation_id": "SPEC-04",
-   "source_span": "SPEC.md:115",
+   "source_span": "SPEC.md:132",
    "section": "2.3 `protocol`",
    "normative_text": "`fleet_commit`), it MUST equal `protocol.issuer_commit`",
    "property_token": "protocol.hashes.commit_key_equals_issuer_commit",
@@ -70,7 +71,7 @@
   },
   {
    "obligation_id": "SPEC-05",
-   "source_span": "SPEC.md:116",
+   "source_span": "SPEC.md:133",
    "section": "2.3 `protocol`",
    "normative_text": "(`stamp-mismatch`), and hashes named in `protocol.hashes` MUST equal",
    "property_token": "protocol.hashes.equal_artifact_values",
@@ -88,7 +89,7 @@
   },
   {
    "obligation_id": "SPEC-06",
-   "source_span": "SPEC.md:132",
+   "source_span": "SPEC.md:149",
    "section": "2.5 `results`",
    "normative_text": "| `summary` | object | headline numbers for humans; every number MUST also appear in (or be derivable from) a check below. Registries reject summaries that outrun their checks |",
    "property_token": "results.summary.number_bound_to_a_check",
@@ -96,17 +97,17 @@
    "addressee_basis": "derived-from-token-prefix",
    "refusal_site": "summary-outruns-checks",
    "evaluation_sites": [
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_boolean_bound_to_a_recomputed_field_is_refused_v01",
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_boolean_bound_to_a_recomputed_field_is_refused_v02",
     "tests/test_verify.py::test_real_crashkit_bundle_summary_is_enforced",
-    "tests/test_verify.py::test_real_evalmut_bundle_summary_is_enforced",
-    "tests/test_verify.py::test_real_modeldrift_bundle_summary_is_enforced",
-    "tests/test_refusals_fleet_granularity.py::test_at_v02_a_member_rate_cannot_satisfy_a_suite_headline"
+    "tests/test_verify.py::test_real_evalmut_bundle_summary_is_enforced"
    ],
    "status": "mapped",
    "rationale": "A headline number with no check that recomputes it is refused, which is the closure rule for summaries."
   },
   {
    "obligation_id": "SPEC-07",
-   "source_span": "SPEC.md:135",
+   "source_span": "SPEC.md:152",
    "section": "2.5 `results`",
    "normative_text": "A check's `profile` MUST be one of the profiles in \u00a73",
    "property_token": "results.checks.profile_is_known",
@@ -121,7 +122,7 @@
   },
   {
    "obligation_id": "SPEC-08",
-   "source_span": "SPEC.md:149",
+   "source_span": "SPEC.md:166",
    "section": "2.5 `results`",
    "normative_text": "number MUST be a JSON number so that it can be compared to a recomputation.",
    "property_token": "results.summary.number_is_json_number",
@@ -132,14 +133,14 @@
     "tests/test_refusals_schema.py::test_non_object_results_summary_is_refused",
     "tests/test_refusals_schema.py::test_empty_results_checks_is_refused",
     "tests/test_verify.py::test_v01_summary_shape_is_refused_at_v02",
-    "tests/test_refusals_modeldrift_floor.py::test_a_floor_outside_the_admissible_range_is_refused"
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_map_with_no_pinned_value_is_refused"
    ],
    "status": "mapped",
    "rationale": "A stringified headline number cannot be compared to a recomputation, so it is a schema violation rather than a soft warning."
   },
   {
    "obligation_id": "SPEC-09",
-   "source_span": "SPEC.md:158",
+   "source_span": "SPEC.md:180",
    "section": "2.5 `results`",
    "normative_text": "in `evidence` MUST be referenced by at least one check.",
    "property_token": "evidence.artifact.referenced_by_a_check",
@@ -156,7 +157,7 @@
   },
   {
    "obligation_id": "SPEC-10",
-   "source_span": "SPEC.md:213",
+   "source_span": "SPEC.md:235",
    "section": "2.5.1 `scope`, and how a summary number binds",
    "normative_text": "A derived scope MUST match `[A-Za-z0-9_-]+`; anything else is",
    "property_token": "results.scope.matches_token_grammar",
@@ -172,7 +173,7 @@
   },
   {
    "obligation_id": "SPEC-11",
-   "source_span": "SPEC.md:214",
+   "source_span": "SPEC.md:236",
    "section": "2.5.1 `scope`, and how a summary number binds",
    "normative_text": "`unscopable-check`, naming the reference. Scopes MUST be unique within a",
    "property_token": "results.scope.unique_within_bundle",
@@ -188,7 +189,7 @@
   },
   {
    "obligation_id": "SPEC-12",
-   "source_span": "SPEC.md:256",
+   "source_span": "SPEC.md:278",
    "section": "2.6 `replay`",
    "normative_text": "| `issuer_commit` | string | non-empty (`missing-issuer-commit`); MUST equal `protocol.issuer_commit` (`issuer-commit-mismatch`) |",
    "property_token": "replay.issuer_commit_equals_protocol",
@@ -203,7 +204,7 @@
   },
   {
    "obligation_id": "SPEC-13",
-   "source_span": "SPEC.md:283",
+   "source_span": "SPEC.md:305",
    "section": "2.7 Drafts",
    "normative_text": "The marker is grammar, not convention: a verifier MUST refuse any",
    "property_token": "bundle.contains_no_draft_markers",
@@ -218,7 +219,7 @@
   },
   {
    "obligation_id": "SPEC-14",
-   "source_span": "SPEC.md:285",
+   "source_span": "SPEC.md:307",
    "section": "2.7 Drafts",
    "normative_text": "per marker (`draft-incomplete: <path> is an unauthored TODO`), and MUST",
    "property_token": "bundle.one_refusal_per_draft_marker",
@@ -233,7 +234,7 @@
   },
   {
    "obligation_id": "SPEC-15",
-   "source_span": "SPEC.md:307",
+   "source_span": "SPEC.md:329",
    "section": "3.1 `certlab-bundle-v1`",
    "normative_text": "`true`. Every key in `expect` MUST name one of those four fields and",
    "property_token": "certlab.expect.names_a_recomputed_field",
@@ -251,7 +252,7 @@
   },
   {
    "obligation_id": "SPEC-16",
-   "source_span": "SPEC.md:321",
+   "source_span": "SPEC.md:343",
    "section": "3.1 `certlab-bundle-v1`",
    "normative_text": "cannot redefine what `fixed` or `verdicts` are held to. A registry MUST",
    "property_token": "registry.free_text_pool_key_not_admitted_to_pool",
@@ -264,7 +265,7 @@
   },
   {
    "obligation_id": "SPEC-17",
-   "source_span": "SPEC.md:351",
+   "source_span": "SPEC.md:373",
    "section": "3.2 `fleet-board-v1`",
    "normative_text": "- each recomputed value MUST equal the row's (`raw-aggregate-mismatch`);",
    "property_token": "fleet.row.recomputes_from_raw",
@@ -282,7 +283,7 @@
   },
   {
    "obligation_id": "SPEC-18",
-   "source_span": "SPEC.md:356",
+   "source_span": "SPEC.md:378",
    "section": "3.2 `fleet-board-v1`",
    "normative_text": "`expect.rows`, when present, MUST equal the number of aggregate rows.",
    "property_token": "fleet.expect.rows_equals_row_count",
@@ -300,7 +301,7 @@
   },
   {
    "obligation_id": "SPEC-19",
-   "source_span": "SPEC.md:390",
+   "source_span": "SPEC.md:412",
    "section": "3.3 `evalmut-run-v1`",
    "normative_text": "MUST NOT cite a `case_name` the declared corpus does not contain",
    "property_token": "evalmut.case_name_in_declared_corpus",
@@ -318,7 +319,7 @@
   },
   {
    "obligation_id": "SPEC-20",
-   "source_span": "SPEC.md:391",
+   "source_span": "SPEC.md:413",
    "section": "3.3 `evalmut-run-v1`",
    "normative_text": "(`raw-aggregate-mismatch`); `case_count` MUST equal the number of cases; and",
    "property_token": "evalmut.case_count_equals_corpus_size",
@@ -336,7 +337,7 @@
   },
   {
    "obligation_id": "SPEC-21",
-   "source_span": "SPEC.md:422",
+   "source_span": "SPEC.md:444",
    "section": "3.3 `evalmut-run-v1`",
    "normative_text": "Every key in `expect` MUST name a recomputed field and equal its value",
    "property_token": "evalmut.expect.names_a_recomputed_field",
@@ -354,7 +355,7 @@
   },
   {
    "obligation_id": "SPEC-22",
-   "source_span": "SPEC.md:472",
+   "source_span": "SPEC.md:494",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "`round(passed / graded, 4)` (0.0 when nothing is graded) and MUST equal",
    "property_token": "crashkit.accuracy_equals_all_four_aliases",
@@ -372,7 +373,7 @@
   },
   {
    "obligation_id": "SPEC-23",
-   "source_span": "SPEC.md:477",
+   "source_span": "SPEC.md:499",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "MUST equal the artifact's;",
    "property_token": "crashkit.severity_weighted_score_recomputes",
@@ -390,7 +391,7 @@
   },
   {
    "obligation_id": "SPEC-24",
-   "source_span": "SPEC.md:478",
+   "source_span": "SPEC.md:500",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "- `flagged_cases`, `n_cases`, `truncations` MUST equal their counts over",
    "property_token": "crashkit.counts_equal_row_tallies",
@@ -408,7 +409,7 @@
   },
   {
    "obligation_id": "SPEC-25",
-   "source_span": "SPEC.md:481",
+   "source_span": "SPEC.md:503",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "MUST equal the artifact's;",
    "property_token": "crashkit.reliability_recomputes",
@@ -426,7 +427,7 @@
   },
   {
    "obligation_id": "SPEC-26",
-   "source_span": "SPEC.md:482",
+   "source_span": "SPEC.md:504",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "- `per_kind` MUST equal, key for key in both directions,",
    "property_token": "crashkit.per_kind_equal_both_directions",
@@ -444,7 +445,7 @@
   },
   {
    "obligation_id": "SPEC-27",
-   "source_span": "SPEC.md:485",
+   "source_span": "SPEC.md:507",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "Every key in `expect` MUST name a recomputed field and equal its value",
    "property_token": "crashkit.expect.names_a_recomputed_field",
@@ -462,7 +463,7 @@
   },
   {
    "obligation_id": "SPEC-28",
-   "source_span": "SPEC.md:496",
+   "source_span": "SPEC.md:518",
    "section": "3.4 `crashkit-battery-v1`",
    "normative_text": "`protocol.hashes` entry that MUST equal the artifact's `git_sha`. The",
    "property_token": "crashkit.battery_hash_key_equals_git_sha",
@@ -480,7 +481,7 @@
   },
   {
    "obligation_id": "SPEC-29",
-   "source_span": "SPEC.md:543",
+   "source_span": "SPEC.md:565",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "`round(100/fingerprint.tasks, 3)`. The recomputed object MUST equal",
    "property_token": "modeldrift.min_detectable_object_recomputes",
@@ -498,7 +499,7 @@
   },
   {
    "obligation_id": "SPEC-30",
-   "source_span": "SPEC.md:549",
+   "source_span": "SPEC.md:571",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "`fingerprint.suite_version`) MUST be byte-identical to the committed",
    "property_token": "modeldrift.results_md_byte_identical_to_rerender",
@@ -516,7 +517,7 @@
   },
   {
    "obligation_id": "SPEC-31",
-   "source_span": "SPEC.md:560",
+   "source_span": "SPEC.md:582",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "fails-bearing points: MUST equal the committed `flips` artifact.",
    "property_token": "modeldrift.models_with_enough_history_equals_flips",
@@ -534,7 +535,7 @@
   },
   {
    "obligation_id": "SPEC-32",
-   "source_span": "SPEC.md:571",
+   "source_span": "SPEC.md:593",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "Every key in `expect` MUST name a recomputed field and equal its value",
    "property_token": "modeldrift.expect.names_a_recomputed_field",
@@ -552,7 +553,7 @@
   },
   {
    "obligation_id": "SPEC-33",
-   "source_span": "SPEC.md:578",
+   "source_span": "SPEC.md:600",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "Each flips row MUST carry `latest`, compared by whole-object equality,",
    "property_token": "modeldrift.flips_row_latest_whole_object_equality",
@@ -570,7 +571,7 @@
   },
   {
    "obligation_id": "SPEC-34",
-   "source_span": "SPEC.md:586",
+   "source_span": "SPEC.md:608",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "Stamp binding per \u00a72.3: `protocol.hashes.suite_hash` MUST equal the",
    "property_token": "modeldrift.suite_hash_equals_fingerprint",
@@ -588,7 +589,7 @@
   },
   {
    "obligation_id": "SPEC-35",
-   "source_span": "SPEC.md:588",
+   "source_span": "SPEC.md:610",
    "section": "3.5 `modeldrift-board-v1`",
    "normative_text": "`registry_sha256` MUST equal the evidence hashes of the `metrics` /",
    "property_token": "modeldrift.registry_sha256_equals_evidence_hashes",
@@ -606,7 +607,7 @@
   },
   {
    "obligation_id": "SPEC-36",
-   "source_span": "SPEC.md:698",
+   "source_span": "SPEC.md:726",
    "section": "4. Structural verification vs semantic replay",
    "normative_text": "A verifier MUST refuse, as `invalid-json`, any JSON document whose arrays and objects nest deeper than 256 levels, and MUST decide this before parsing, so the verdict does not depend on the host.",
    "property_token": "verifier.json_nesting_past_the_limit_refused_on_every_host",
@@ -624,7 +625,7 @@
   },
   {
    "obligation_id": "SPEC-37",
-   "source_span": "SPEC.md:717",
+   "source_span": "SPEC.md:752",
    "section": "5. Registry rules",
    "normative_text": "its form, a registry MUST reject a claim when any of the following holds:",
    "property_token": "registry.rejects_claim_on_listed_conditions",
@@ -632,17 +633,17 @@
    "addressee_basis": "derived-from-token-prefix",
    "refusal_site": "schema-violation",
    "evaluation_sites": [
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_map_with_no_pinned_value_is_refused",
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_value_must_be_a_string_or_null",
     "tests/test_refusals_modeldrift_floor.py::test_a_floor_outside_the_admissible_range_is_refused",
-    "tests/test_refusals_modeldrift_floor.py::test_a_non_numeric_floor_is_refused",
-    "tests/test_refusals_modeldrift_floor.py::test_an_undeclared_floor_is_refused",
-    "tests/test_refusals_rows_aggregate.py::test_a_missing_expect_is_refused"
+    "tests/test_refusals_modeldrift_floor.py::test_a_non_numeric_floor_is_refused"
    ],
    "status": "partially_mapped",
    "rationale": "vac.registry refuses a bundle whose structural verification fails, which covers the verifier-checkable conditions in the list. The conditions that are matters of registry POLICY rather than bundle structure are not separately enforced."
   },
   {
    "obligation_id": "SPEC-38",
-   "source_span": "SPEC.md:761",
+   "source_span": "SPEC.md:796",
    "section": "5. Registry rules",
    "normative_text": "A registry that skips the replay gate MUST say so on every entry.",
    "property_token": "registry.discloses_skipped_replay_gate_per_entry",
@@ -655,7 +656,7 @@
   },
   {
    "obligation_id": "SPEC-39",
-   "source_span": "SPEC.md:830",
+   "source_span": "SPEC.md:865",
    "section": "8. Versioning",
    "normative_text": "`vac_version` is the format contract. A verifier MUST refuse a version",
    "property_token": "verifier.refuses_unimplemented_vac_version",
@@ -663,17 +664,17 @@
    "addressee_basis": "derived-from-token-prefix",
    "refusal_site": "schema-violation",
    "evaluation_sites": [
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_map_with_no_pinned_value_is_refused",
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_value_must_be_a_string_or_null",
     "tests/test_refusals_schema.py::test_unpinned_subject_version_is_refused",
-    "tests/test_verify.py::test_wrong_vac_version_is_refused",
-    "tests/test_refusals_modeldrift_floor.py::test_a_floor_outside_the_admissible_range_is_refused",
-    "tests/test_refusals_modeldrift_floor.py::test_a_non_numeric_floor_is_refused"
+    "tests/test_verify.py::test_wrong_vac_version_is_refused"
    ],
    "status": "mapped",
    "rationale": "A vac_version outside SUPPORTED_VERSIONS is refused rather than guessed at."
   },
   {
    "obligation_id": "SPEC-40",
-   "source_span": "SPEC.md:831",
+   "source_span": "SPEC.md:866",
    "section": "8. Versioning",
    "normative_text": "it does not implement rather than guess, and MUST apply that version's",
    "property_token": "verifier.applies_declared_version_semantics",
@@ -681,10 +682,10 @@
    "addressee_basis": "derived-from-token-prefix",
    "refusal_site": "schema-violation",
    "evaluation_sites": [
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_map_with_no_pinned_value_is_refused",
+    "tests/test_refusals_hostile_archives_and_values.py::test_a_version_value_must_be_a_string_or_null",
     "tests/test_refusals_modeldrift_floor.py::test_an_undeclared_floor_is_refused",
-    "tests/test_refusals_schema.py::test_unpinned_subject_version_is_refused",
-    "tests/test_verify.py::test_a_declared_scope_is_refused_at_v02",
-    "tests/test_verify.py::test_wrong_vac_version_is_refused"
+    "tests/test_refusals_schema.py::test_unpinned_subject_version_is_refused"
    ],
    "status": "partially_mapped",
    "rationale": "The verifier branches on the declared version for the rules that differ between 0.1 and 0.2 (scope binding, rel_floor). It is mapped for the rules that actually diverge; there is no general check that every rule consults the declared version."

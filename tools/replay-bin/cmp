@@ -1,0 +1,30 @@
+#!/bin/sh
+# Logging cmp for replay.yml. It is put first on PATH for the replay block, so
+# every `cmp a b` the block runs records its own outcome in $VAC_CMP_LOG, one
+# line each, tab-separated, with absolute paths: "OK a b" or "FAIL exit a b". The replay predicates
+# (tools/replay_predicates.py) judge byte identity from this log, not from
+# English text grepped out of a transcript, so a failing cmp hidden inside a
+# non-final `&&`, a `|| true`, a `cmp -s`, or an `echo '+ cmp'` cannot read as
+# a comparison that succeeded.
+real=
+for c in /usr/bin/cmp /bin/cmp; do
+  if [ -x "$c" ]; then real=$c; break; fi
+done
+if [ -z "$real" ]; then echo "replay-bin/cmp: no real cmp found" >&2; exit 2; fi
+LC_ALL=C "$real" "$@"
+rc=$?
+if [ -n "${VAC_CMP_LOG:-}" ]; then
+  # the last two non-option arguments are the files compared
+  a=; b=
+  for x in "$@"; do
+    case "$x" in -*) ;; *) a=$b; b=$x ;; esac
+  done
+  case "$a" in /*) ;; *) a="$PWD/$a" ;; esac
+  case "$b" in /*) ;; *) b="$PWD/$b" ;; esac
+  if [ "$rc" -eq 0 ]; then
+    printf 'OK\t%s\t%s\n' "$a" "$b" >> "$VAC_CMP_LOG"
+  else
+    printf 'FAIL\t%s\t%s\t%s\n' "$rc" "$a" "$b" >> "$VAC_CMP_LOG"
+  fi
+fi
+exit "$rc"

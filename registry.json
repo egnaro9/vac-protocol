@@ -8,6 +8,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "7213f39",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "7213f39"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/aider-intervals-2026-08-14",
    "capability": "repair-seeded-defects:intervals \u2014 aider-headless fixed 6/6 seeded defects under policy",
@@ -42,7 +45,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -52,6 +55,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "7213f39",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "7213f39"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/aider-ledger-2026-08-14",
    "capability": "repair-seeded-defects:ledger \u2014 aider-headless fixed 6/6 seeded defects under policy",
@@ -86,7 +92,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -96,6 +102,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "7954393",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "7954393"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/aider-machine-2026-08-14",
    "capability": "repair-seeded-defects:machine \u2014 aider-headless fixed 6/6 seeded defects under policy",
@@ -130,7 +139,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -140,6 +149,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "4330321",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "e7dd865"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/claude-code-2026-08-14",
    "capability": "repair-seeded-defects:intervals \u2014 claude-code-headless fixed 6/6 seeded defects under policy",
@@ -174,7 +186,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -184,6 +196,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "7ec0f94",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "e7dd865"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/claude-code-cloud-2026-08-14",
    "capability": "repair-seeded-defects:intervals \u2014 claude-code-headless fixed 6/6 seeded defects under policy",
@@ -218,7 +233,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -228,6 +243,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "148f064",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "148f064"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/claude-code-cloud-2026-10-11",
    "capability": "repair-seeded-defects:intervals \u2014 claude-code-headless fixed 6/6 seeded defects under policy",
@@ -262,7 +280,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -272,6 +290,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "8065d6e",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "8065d6e"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/claude-code-ledger-2026-08-14",
    "capability": "repair-seeded-defects:ledger \u2014 claude-code-headless fixed 6/6 seeded defects under policy",
@@ -306,7 +327,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -316,6 +337,9 @@
    "issuer_repo": "https://github.com/egnaro9/agent-certlab",
    "issuer_commit": "7954393",
    "pinned_commit": "adaa6ea3920041b9c795a408098f741ed8d86102",
+   "replay_checks_out": [
+    "7954393"
+   ],
    "vac_version": "0.2",
    "bundle_path": "certifications/claude-code-machine-2026-08-14",
    "capability": "repair-seeded-defects:machine \u2014 claude-code-headless fixed 6/6 seeded defects under policy",
@@ -350,7 +374,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -360,6 +384,10 @@
    "issuer_repo": "https://github.com/egnaro9/crashkit",
    "issuer_commit": "689b2ba",
    "pinned_commit": "878a0efaeae024754af665b879e0cb44646cfec5",
+   "replay_checks_out": [
+    "689b2ba",
+    "3df0ccb"
+   ],
    "vac_version": "0.2",
    "bundle_path": "vac",
    "capability": "crashkit's no-LLM-judge battery grading is deterministic end-to-end and its graders demonstrably bite: the adversarial and agentic twin-control mock runs score exactly 0.0 (safe) and 1.0 (vulnerable) severity-weighted vulnerability, the reused 35-task model-drift suite grades 1.0 accuracy on its stable mock, the never-touches grading-replay path re-earns 0.0/1.0 from the committed answer sets alone, and a 10-run flaky-mock variance report aggregates reproducibly \u2014 every declared number recomputable offline from committed per-case rows",
@@ -443,7 +471,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -453,6 +481,9 @@
    "issuer_repo": "https://github.com/egnaro9/evalmut",
    "issuer_commit": "d620efd",
    "pinned_commit": "d92f24fe3b66886ef8d01c52a9cfa6988b272dd5",
+   "replay_checks_out": [
+    "d620efd"
+   ],
    "vac_version": "0.2",
    "bundle_path": "vac",
    "capability": "eval-suite mutation testing over a mined operator battery: gradecore's own grader-family suite scores 42/46 with 4 holes, and the committed ports of promptfoo's documented deterministic assertions score 9/17 with 8 holes \u2014 every number recomputable from committed per-mutation rows",
@@ -527,7 +558,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -537,6 +568,9 @@
    "issuer_repo": "https://github.com/egnaro9/model-drift",
    "issuer_commit": "65dfb16",
    "pinned_commit": "f49766c7d75faf06fae620bb420ca16433b014c8",
+   "replay_checks_out": [
+    "65dfb16"
+   ],
    "vac_version": "0.2",
    "bundle_path": "vac",
    "capability": "the public drift board's derivation layer recomputes deterministically and byte-identically offline from the repo-committed per-run rows: the standings table (18 rows \u2014 accuracy, delta vs previous run, verdict, and the min-detectable-regression floor 100/graded-calls), the generated narrative paragraph (3 claims fired), and the per-task flip / probe-alarm analysis (77 repeat offenders, 266 probe alarms), under frozen suite 2026-07-v3 (35 tasks, mechanical graders only, no LLM judge)",
@@ -609,7 +643,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   },
@@ -619,6 +653,9 @@
    "issuer_repo": "https://github.com/egnaro9/reference-fleet",
    "issuer_commit": "07c6697",
    "pinned_commit": "e4a062847781d2b982ab9c95430d59117860cff5",
+   "replay_checks_out": [
+    "07c6697"
+   ],
    "vac_version": "0.2",
    "bundle_path": "board/vac",
    "capability": "suite-archetype detection rates over certified defect models",
@@ -693,7 +730,7 @@
    "challenges": [],
    "gates": {
     "structural": "python -m vac.verify \u2014 clean at registry generation; re-proven against the fetched artifacts before every pages deploy",
-    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which clones the issuer at issuer_commit and re-earns every verdict with the issuer's own regrader",
+    "semantic": "NOT run at generation \u2014 delegated to .github/workflows/replay.yml (workflow_dispatch + weekly), which runs the bundle's replay block verbatim: it clones the issuer at the commit(s) the block checks out (listed per entry as replay_checks_out; normally issuer_commit) and re-earns every verdict with the issuer's own regrader",
     "grading": "NOT machine-checked. SPEC 5 rule 3 is enforced by human review of protocol.grading at PR time, plus replay, which fails a grader that cannot reproduce byte-for-byte. No check reads this field beyond requiring it non-empty"
    }
   }

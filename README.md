@@ -25,8 +25,9 @@ which. Non-claims are mandatory; a capability statement that will not
 say what it does not cover is an advertisement, and VAC does not carry
 advertisements.
 
-VAC is the trust layer over five live issuers, whose formats are the
-protocol's five evidence profiles verbatim:
+VAC is the trust layer over five live issuers, whose formats are five of
+the protocol's seven evidence profiles verbatim (the other two,
+`crashkit-variance-v1` and `rows-aggregate-v1`, are in SPEC.md section 3):
 
 - [agent-certlab](https://github.com/egnaro9/agent-certlab). Capability
   contracts for coding agents; verdicts with full diffs in `bundle.json`,
@@ -185,7 +186,10 @@ is enforced by CI, not memory:
   (weekly + on demand): per accepted entry, download every artifact by its
   registry URL, refuse any byte that does not hash to its pin, re-run
   `python -m vac.verify`, then execute the bundle's replay block verbatim
- : clone the issuer at the pinned commit and re-earn the verdicts with
+ : clone the issuer at the commit the block checks out (the entry's
+  `replay_checks_out`; normally `issuer_commit`, and for two certlab
+  bundles cut before the regrader existed, the later commit e7dd865 that
+  introduced it) and re-earn the verdicts with
   its own regrader (certlab: `python -m certlab.regrade`; fleet:
   `python audit/run_audit.py` + byte-compare; evalmut:
   `evalmut run <suite> --json --all` + byte-compare. The third profile,

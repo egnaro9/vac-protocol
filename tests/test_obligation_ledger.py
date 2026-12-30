@@ -287,7 +287,7 @@ def test_the_builder_refuses_an_ambiguous_prefix_with_no_adjudication(tmp_path):
     """Dropping the adjudication must not fall back to a guess."""
     rc, out = _run_builder(_sandbox_repo(
         tmp_path,
-        lambda s: re.sub(r'(109:\(None,"protocol\.grading[^\n]*?),"reviewer"\),', r'\1),', s)))
+        lambda s: re.sub(r'(126:\(None,"protocol\.grading[^\n]*?),"reviewer"\),', r'\1),', s)))
     assert rc != 0 and "no explicit addressee adjudication" in out
     assert (ROOT / "tools" / "build_obligations.py").read_text().count('"reviewer"') >= 1
 
@@ -471,12 +471,12 @@ def test_the_builder_refuses_a_row_keyed_to_a_code_verify_never_emits(tmp_path):
     """C2 refuses this in a written ledger. The builder refuses it before
     writing one, with `suite`, the word SPEC-30 used to be keyed to."""
     def rekey(src):
-        old = '549:("raw-aggregate-mismatch",'
+        old = '571:("raw-aggregate-mismatch",'
         assert src.count(old) == 1
-        return src.replace(old, '549:("suite",')
+        return src.replace(old, '571:("suite",')
     rc, out = _run_builder(_sandbox_repo(tmp_path, rekey))
     assert rc != 0
-    assert "never emits: [(549, 'suite')]" in out
+    assert "never emits: [(571, 'suite')]" in out
 
 
 BINDING_PROBE = '''\
@@ -648,10 +648,10 @@ def test_spec01_is_keyed_to_the_code_its_sentence_names(ledger):
 
 
 def test_spec30_is_keyed_to_the_refusal_that_enforces_it(ledger):
-    """SPEC.md:549 is the RESULTS.md byte-identity clause. vac/verify.py refuses
+    """SPEC.md:571 is the RESULTS.md byte-identity clause. vac/verify.py refuses
     a divergence as raw-aggregate-mismatch; `suite` is not a code at all."""
     o = next(o for o in ledger["obligations"]
-             if o["source_span"] == "SPEC.md:549")
+             if o["source_span"] == "SPEC.md:571")
     assert o["refusal_site"] == "raw-aggregate-mismatch"
     assert o["property_token"] == (
         "modeldrift.results_md_byte_identical_to_rerender")

@@ -95,8 +95,8 @@
     recompute. Under <code>0.2</code> pools are keyed <code>scope.field</code>
     and never merged, the scope is derived from the check's own evidence
     filename, and there is no second tier: a 0.2 entry's headline numbers are
-    each bound to the one check that earned them. Both are accepted; 0.2 is
-    the stronger guarantee.<br>
+    each bound to the one check that earned them. The verifier verifies
+    both; this registry admits 0.2 only, the stronger guarantee.<br>
     <span class="s-pending">pending</span> — named as not yet admissible,
     with its exact reason, rather than fabricated.<br><br>
     A structural PASS means a bundle is <b>internally honest</b> — schema,
@@ -106,7 +106,8 @@
     <a href="https://github.com/egnaro9/vac-protocol/blob/main/.github/workflows/replay.yml">replay.yml</a>,
     which downloads every artifact by the URL above, refuses any byte that
     does not hash to its registry pin, and runs each bundle's replay block
-    at the pinned issuer commit — weekly, and on demand. A bundle that
+    at the commit it checks out (shown per entry when it is not the issuer
+    commit), weekly and on demand. A bundle that
     passes structure but fails replay is a precise, reproducible accusation
     against the issuer. To watch the structural gate refuse a cooked hash,
     see
@@ -147,14 +148,20 @@ fetch('registry.json').then(r => r.json()).then(d => {
       '<td class="dim">issuer-declared source<br>' +
       '<a href="' + esc(e.issuer_repo) + '/commit/' + esc(e.issuer_commit) +
       '"><code>' + esc(e.issuer_commit) + '</code></a><br>' +
+      ((e.replay_checks_out || []).some(c => c !== e.issuer_commit)
+        ? 'replay checks out<br>' + (e.replay_checks_out || []).map(c =>
+            '<a href="' + esc(e.issuer_repo) + '/commit/' + esc(c) +
+            '"><code>' + esc(c) + '</code></a>').join(' ') + '<br>'
+        : '') +
       'registry-fetched artifacts<br>' +
       '<a href="' + esc(e.issuer_repo) + '/commit/' + esc(e.pinned_commit) +
       '"><code>' + esc(e.pinned_commit.slice(0, 7)) + '</code></a></td>' +
       '<td>' + e.artifacts.map(a =>
         '<a href="' + esc(a.url) + '" title="sha256 ' + esc(a.sha256) +
         '">' + esc(a.path) + '</a>').join('<br>') +
-      '<br><a class="dim" href="' + esc(e.issuer_repo) + '/tree/main/' +
-      esc(e.bundle_path) + '">(bundle dir)</a></td></tr>');
+      '<br><a class="dim" href="' + esc(e.issuer_repo) + '/tree/' +
+      esc(e.pinned_commit) + '/' + esc(e.bundle_path) +
+      '">(bundle dir)</a></td></tr>');
   }
   for (const p of d.pending) {
     tb.insertAdjacentHTML('beforeend',
